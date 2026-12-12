@@ -151,8 +151,8 @@ final class UnifiedSnapshotSlaTest extends TestCase
         $cases = [
             'Apia before skipped date' => ['Pacific/Apia', '2011-12-29T09:00:00-10:00', '2011-12-29T20:00:00.000000+00:00'],
             'Apia after skipped date' => ['Pacific/Apia', '2011-12-31T09:00:00+14:00', '2011-12-30T20:00:00.000000+00:00'],
-            'Havana before repeated midnight' => ['America/Havana', '2026-10-31T09:00:00-04:00', '2026-10-31T14:00:00.000000+00:00'],
-            'Havana after repeated midnight' => ['America/Havana', '2026-11-01T09:00:00-05:00', '2026-11-01T15:00:00.000000+00:00'],
+            'Havana before repeated midnight' => ['America/Havana', '2024-11-02T09:00:00-04:00', '2024-11-02T14:00:00.000000+00:00'],
+            'Havana after repeated midnight' => ['America/Havana', '2024-11-03T09:00:00-05:00', '2024-11-03T15:00:00.000000+00:00'],
             'UTC control' => ['UTC', '2026-11-02T09:00:00Z', '2026-11-02T10:00:00.000000+00:00'],
         ];
         foreach (['config', 'database'] as $source) {
@@ -272,8 +272,9 @@ final class UnifiedSnapshotSlaTest extends TestCase
     {
         $cases = [
             'configured nonexistent 24' => ['Pacific/Apia', '2011-12-29T09:00:00-10:00', ['09:00', '24:00'], true, '24:00', 'does not exist'],
-            'configured ambiguous 24' => ['America/Havana', '2026-10-31T09:00:00-04:00', ['09:00', '24:00'], true, '24:00', 'is ambiguous'],
-            'configured ambiguous midnight' => ['America/Havana', '2026-11-01T09:00:00-05:00', ['00:00', '17:00'], false, '00:00', 'is ambiguous'],
+            // Havana repeated midnight on November 3, 2024.
+            'configured ambiguous 24' => ['America/Havana', '2024-11-02T09:00:00-04:00', ['09:00', '24:00'], true, '24:00', 'is ambiguous'],
+            'configured ambiguous midnight' => ['America/Havana', '2024-11-03T09:00:00-05:00', ['00:00', '17:00'], false, '00:00', 'is ambiguous'],
             'configured nonexistent opening' => ['America/New_York', '2026-03-08T00:00:00-05:00', ['02:30', '17:00'], false, '02:30', 'does not exist'],
             'configured ambiguous closing' => ['America/New_York', '2026-11-01T00:00:00-04:00', ['00:00', '01:30'], false, '01:30', 'is ambiguous'],
         ];

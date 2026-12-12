@@ -306,10 +306,25 @@ final class DeliveryPlanningTest extends TestCase
         ];
     }
 
-    public function test_fixed_offset_tzdb_identifier_normalizes_without_transition_metadata(): void
+    public function test_fixed_offset_iana_timezone_normalizes_to_utc(): void
+    {
+        $plan = $this->daysPlan(0);
+        $plan['timezone'] = 'Etc/GMT+5';
+
+        $result = Workday::planDelivery('2026-06-29 10:00', $plan);
+
+        $this->assertSame('2026-06-29T15:00:00.000000+00:00', $this->format($result->receivedAt));
+    }
+
+    public function test_legacy_fixed_offset_timezone_follows_the_runtime_identifier_list(): void
     {
         $plan = $this->daysPlan(0);
         $plan['timezone'] = 'EST';
+
+        if (! in_array('EST', DateTimeZone::listIdentifiers(DateTimeZone::ALL_WITH_BC), true)) {
+            $this->expectException(WorkdayConfigurationException::class);
+            $this->expectExceptionMessage('Delivery plan timezone must be a valid IANA timezone identifier.');
+        }
 
         $result = Workday::planDelivery('2026-06-29 10:00', $plan);
 
