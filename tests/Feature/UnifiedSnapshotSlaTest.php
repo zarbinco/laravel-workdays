@@ -94,6 +94,11 @@ final class UnifiedSnapshotSlaTest extends TestCase
                     $result[$source.' '.$variant.' '.$case] = [$source, $flags, ...$arguments];
                 }
             }
+            $result[$source.' Jalali holiday'] = [
+                $source, ['holidays' => ['jalali' => ['01-01' => 'Nowruz']]], 'UTC',
+                ['Saturday' => [['09:00', '17:00']], 'Sunday' => [['09:00', '17:00']]],
+                '2026-03-21T09:00:00Z', '2026-03-22T09:01:00.000000+00:00', [],
+            ];
         }
 
         return $result;

@@ -19,6 +19,7 @@ Changes to `zarbinco/laravel-workdays`. Entries marked **Unreleased** describe r
 
 - Preserve business-day predicates, next/previous dates, addition/subtraction, differences, include-start policy, `calculate()` and explainable `DayInfo`/`DayReason` results.
 - Support Gregorian, Jalali and Hijri recurring holidays, exact custom holidays, extra working days, Iran presets and explicit local official-calendar imports.
+- Fix Jalali holiday detection and official Iran calendar validation when using immutable datetime objects.
 - Guard calendar imports against reactivating parent holidays excluded by an explicitly cleared child map. `--force` cannot bypass that guard, a stale revision or date validation. Identical imports remain no-ops.
 - Provide one effective schedule and microsecond interval engine for ordinary, split, half-day, special, seasonal, overnight and full-day schedules. Preserve calendar-first precedence, owner-date carry-in, overlap union and independent slot windows.
 - Preserve seconds and microseconds when consuming integer-minute budgets. Aggregate exact overlap before truncating a public minute difference once; public hour differences remain minutes divided by 60.

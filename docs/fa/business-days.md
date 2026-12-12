@@ -74,6 +74,44 @@ echo json_encode([
 
 پس روز شنبه‌ای که با روز کاری اضافه باز شده، همچنان <code dir="ltr">isWeekend() === true</code> دارد، اما <code dir="ltr">isHoliday() === false</code> است. عنوان <code dir="ltr">null</code> برای تعطیلی، قاعده را حذف نمی‌کند.
 
+## بررسی تعطیلی شمسی با <code dir="ltr">CarbonImmutable</code>
+
+برای بررسی تعطیلی، <code dir="ltr">CarbonImmutable</code> را مستقیم به متد بدهید. Workdays تبدیل تقویم را انجام می‌دهد. در همان نشست با منبع Config، پروفایل جداگانه‌ای بسازید که نوروز در آن تعطیلی تکرارشوندهٔ شمسی باشد.
+
+<!-- example: jalali-holiday -->
+
+<div dir="ltr">
+
+```php
+use Carbon\CarbonImmutable;
+use Zarbinco\LaravelWorkdays\Facades\Workday;
+
+config()->set('workdays.definitions.profiles.nowruz', [
+    'weekends' => [],
+    'holidays' => ['jalali' => ['01-01' => 'Nowruz']],
+]);
+
+$calendar = Workday::profile('nowruz');
+$date = CarbonImmutable::parse('2026-03-21 00:30:00', 'Asia/Tehran');
+
+echo json_encode([
+    $calendar->isJalaliHoliday($date),
+    $calendar->isJalaliHoliday($date->setTimezone('UTC')),
+], JSON_THROW_ON_ERROR), PHP_EOL;
+```
+
+</div>
+
+<div dir="ltr">
+
+```text
+[true,false]
+```
+
+</div>
+
+تاریخ محلی این لحظه در تهران <code dir="ltr">2026-03-21</code> و به وقت <code dir="ltr">UTC</code> برابر با <code dir="ltr">2026-03-20</code> است. متدهای روزمحور از تاریخ محلی شیء ورودی استفاده می‌کنند، بنابراین ورودیِ تهران با کلید <code dir="ltr">01-01</code> مطابقت دارد.
+
 ## علت نتیجه با DayInfo و DayReason
 
 <code dir="ltr">explain($date)</code> یک <code dir="ltr">DayInfo</code> شامل <code dir="ltr">date</code>، <code dir="ltr">profile</code>، همه نشانگرهای جدول بالا و <code dir="ltr">reasons</code> برمی‌گرداند. نام نشانگر وضعیت نهایی غیرکاری <code dir="ltr">isNonWorkingDay</code> است. <code dir="ltr">toArray()</code> نام‌ها را به <code dir="ltr">snake_case</code> تبدیل می‌کند.
@@ -91,7 +129,7 @@ echo json_encode([
 
 جابه‌جایی و جست‌وجوی روز کاری به <code dir="ltr">max_scan_days</code> محدود هستند و در نبود مقصد، <code dir="ltr">RuntimeException</code> می‌دهند. اختلاف روز، شمارش دو تاریخ داده‌شده است و جست‌وجوی مقصد جدیدی انجام نمی‌دهد؛ آن را با افق مستقل APIهای زمان و تحویل یکی نگیرید.
 
-ورودی <code dir="ltr">DateTimeInterface</code> به تاریخ آغاز همان روز تبدیل می‌شود و شیء اصلی تغییر نمی‌کند. زمان روز در محاسبات این بخش استفاده نمی‌شود. برای دقیقه و ساعت از [ساعت کاری](working-hours.md) و برای تنظیم انواع تعطیلی از [تنظیمات](configuration.md) استفاده کنید.
+متدهای روزمحور رشتهٔ میلادی <code dir="ltr">Y-m-d</code> و شیء قابل‌تغییر یا تغییرناپذیر <code dir="ltr">DateTimeInterface</code> را می‌پذیرند. این اشیا می‌توانند از نوع‌های اصلی PHP یا از نوع‌های Carbon باشند. محاسبه بر اساس شروع روز در منطقهٔ زمانیِ خودِ شیء انجام می‌شود و ورودی دست‌نخورده می‌ماند. تاریخ‌های خروجی تغییرناپذیرند. برای دقیقه و ساعت از [ساعت کاری](working-hours.md) و برای تنظیم انواع تعطیلی از [تنظیمات](configuration.md) استفاده کنید.
 
 نوع آرگومان‌ها و دسته‌بندی خطاها در [مرجع API](api-reference.md) آمده است.
 

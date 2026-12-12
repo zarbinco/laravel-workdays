@@ -46,9 +46,37 @@ The three counted dates are November 9, 12, and 13. `skipped_dates` lists the tw
 
 Classification predicates expose matches even when an extra working day wins the final decision. A business date can have no working-time windows; `isBusinessDay()` does not prove that a particular time is open.
 
+## Check a Jalali holiday with CarbonImmutable
+
+Pass `CarbonImmutable` directly to a holiday check. Workdays handles the calendar conversion. In the Config session above, define a separate profile with Nowruz as a recurring Jalali holiday.
+
+<!-- example: jalali-holiday -->
+```php
+use Carbon\CarbonImmutable;
+use Zarbinco\LaravelWorkdays\Facades\Workday;
+
+config()->set('workdays.definitions.profiles.nowruz', [
+    'weekends' => [],
+    'holidays' => ['jalali' => ['01-01' => 'Nowruz']],
+]);
+
+$calendar = Workday::profile('nowruz');
+$date = CarbonImmutable::parse('2026-03-21 00:30:00', 'Asia/Tehran');
+
+echo json_encode([
+    $calendar->isJalaliHoliday($date),
+    $calendar->isJalaliHoliday($date->setTimezone('UTC')),
+], JSON_THROW_ON_ERROR), PHP_EOL;
+```
+```text
+[true,false]
+```
+
+The local date is March 21 in Tehran and March 20 in UTC. The Tehran input matches `01-01` because day-based methods use the local date of the object you pass in.
+
 ## Navigate, add, subtract, and compare
 
-All methods accept a Gregorian `Y-m-d` string or `DateTimeInterface`. Date objects use their own local date and are normalized to start of day; strings are trimmed and checked without accepting relative dates or impossible date normalization. Return dates are immutable.
+Day-based methods accept Gregorian `Y-m-d` strings and mutable or immutable `DateTimeInterface` objects, including native PHP and Carbon dates. Workdays uses the start of the object's local date for calculation and leaves the input intact. Strings are trimmed and checked for valid Gregorian dates. Returned dates are immutable.
 
 | Method | Behavior |
 |---|---|

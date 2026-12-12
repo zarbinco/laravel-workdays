@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Zarbinco\LaravelWorkdays\Calendars;
 
+use DateTime;
 use Hekmatinasser\Verta\Verta;
 use InvalidArgumentException;
 use Zarbinco\LaravelWorkdays\Configuration\WorkdayDefinitions;
@@ -176,7 +177,7 @@ final class IranOfficialCalendar
         [$year, $month, $day] = array_map('intval', explode('-', $holiday['date']));
         try {
             $gregorian = (new JalaliCalendarAdapter)->jalaliDateToGregorian($year, $month, $day);
-            if (Verta::instance($gregorian)->format('Y-m-d') !== $holiday['date'] || $gregorian->toDateString() !== $holiday['gregorian_date']) {
+            if (Verta::instance(DateTime::createFromInterface($gregorian))->format('Y-m-d') !== $holiday['date'] || $gregorian->toDateString() !== $holiday['gregorian_date']) {
                 throw new InvalidArgumentException('Gregorian and Jalali dates must agree and both must be actual calendar dates.');
             }
         } catch (\Throwable $error) {

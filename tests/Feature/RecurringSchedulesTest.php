@@ -138,7 +138,15 @@ final class RecurringSchedulesTest extends TestCase
         $this->assertSame('2025-09-22', $anchor);
         $this->assertSame(['1404-06', '1404-07', '1404-08', '1404-09', '1404-10', '1404-11', '1404-12', '1405-01'], array_column($result->toArray()['occurrences'], 'nominal_period'));
         $this->assertSame(['2025-09-22', '2025-10-22', '2025-11-21', '2025-12-21', '2026-01-20', '2026-02-19', '2026-03-20', '2026-04-20'], array_column($result->toArray()['occurrences'], 'nominal_date'));
-        $this->assertSame(['1404-06-31', '1404-07-30', '1404-08-30', '1404-09-30', '1404-10-30', '1404-11-30', '1404-12-29', '1405-01-31'], array_map(static fn (RecurringOccurrence $occurrence): string => Verta::instance(CarbonImmutable::parse($occurrence->nominalDate, 'UTC'))->format('Y-m-d'), $result->occurrences));
+        $this->assertSame(
+            ['1404-06-31', '1404-07-30', '1404-08-30', '1404-09-30', '1404-10-30', '1404-11-30', '1404-12-29', '1405-01-31'],
+            array_map(
+                static fn (RecurringOccurrence $occurrence): string => Verta::instance(
+                    DateTime::createFromInterface(CarbonImmutable::parse($occurrence->nominalDate, 'UTC')),
+                )->format('Y-m-d'),
+                $result->occurrences,
+            ),
+        );
     }
 
     public function test_g_jalali_skip_keeps_invalid_cycles_and_restores_original_day_in_farvardin(): void
@@ -164,7 +172,8 @@ final class RecurringSchedulesTest extends TestCase
         $this->assertSame($expectedPeriods, array_column($result->toArray()['occurrences'], 'nominal_period'));
         $this->assertSame($expectedDates, array_column($result->toArray()['occurrences'], 'nominal_date'));
         foreach ($result->occurrences as $index => $occurrence) {
-            $this->assertSame($expectedJalali[$index], Verta::instance(CarbonImmutable::parse($occurrence->nominalDate, 'UTC'))->format('Y-m-d'));
+            $date = DateTime::createFromInterface(CarbonImmutable::parse($occurrence->nominalDate, 'UTC'));
+            $this->assertSame($expectedJalali[$index], Verta::instance($date)->format('Y-m-d'));
         }
     }
 
@@ -198,6 +207,24 @@ final class RecurringSchedulesTest extends TestCase
         $this->expectException(WorkdayConfigurationException::class);
 
         $this->schedule('2026-01-31', ['calendar' => 'jalali', 'month_anchor' => 'end_of_month', 'count' => 1]);
+    }
+
+    public function test_jalali_monthly_schedule_shifts_nowruz_and_keeps_the_original_anchor(): void
+    {
+        $this->everyDay();
+        config()->set('workdays.definitions.profiles.warehouse.holidays.jalali', ['01-01' => 'Nowruz']);
+        $anchor = CarbonImmutable::parse('2026-02-19 21:00:00', 'UTC');
+
+        $result = $this->schedule($anchor, ['calendar' => 'jalali', 'timezone' => 'Asia/Tehran', 'count' => 3]);
+
+        $this->assertSame(['1404-12', '1405-01', '1405-02'], array_column($result->toArray()['occurrences'], 'nominal_period'));
+        $this->assertSame([
+            ['2026-02-20', '2026-02-20'],
+            ['2026-03-21', '2026-03-22'],
+            ['2026-04-21', '2026-04-21'],
+        ], $this->dates($result));
+        $this->assertSame('shifted_next', $result->occurrences[1]->reason);
+        $this->assertSame(1, $result->occurrences[1]->shiftDays);
     }
 
     public function test_h_previous_adjustment_crosses_year_boundary_before_anchor_with_negative_date_distance(): void

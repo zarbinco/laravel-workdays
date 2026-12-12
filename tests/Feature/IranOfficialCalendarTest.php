@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Zarbinco\LaravelWorkdays\Tests\Feature;
 
+use Carbon\CarbonImmutable;
 use InvalidArgumentException;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Zarbinco\LaravelWorkdays\Calendars\IranOfficialCalendar;
@@ -18,14 +19,41 @@ final class IranOfficialCalendarTest extends TestCase
         $this->assertContains(1405, (new IranOfficialCalendar($calendarPath))->availableYears());
     }
 
-    public function test_can_load_iran_official_calendar_1405(): void
+    #[DataProvider('defaultTimezones')]
+    public function test_can_load_iran_official_calendar_1405(string $timezone): void
     {
-        $dataset = (new IranOfficialCalendar($this->createTemporaryIranOfficialCalendarFixture()))->forYear(1405);
+        $previousTimezone = date_default_timezone_get();
+        date_default_timezone_set($timezone);
+        try {
+            $dataset = (new IranOfficialCalendar($this->createTemporaryIranOfficialCalendarFixture()))->forYear(1405);
+        } finally {
+            date_default_timezone_set($previousTimezone);
+        }
 
         $this->assertSame('IR', $dataset['country']);
         $this->assertSame('jalali', $dataset['calendar']);
         $this->assertSame(1405, $dataset['year']);
         $this->assertCount(1, $dataset['holidays']);
+        $this->assertSame('1405-01-01', $dataset['holidays'][0]['date']);
+        $this->assertSame('2026-03-21', $dataset['holidays'][0]['gregorian_date']);
+    }
+
+    public static function defaultTimezones(): array
+    {
+        return [['UTC'], ['Asia/Tehran'], ['America/New_York']];
+    }
+
+    public function test_dataset_validation_is_independent_of_carbons_string_format(): void
+    {
+        CarbonImmutable::setToStringFormat('d/m/Y');
+        try {
+            $dataset = (new IranOfficialCalendar($this->createTemporaryIranOfficialCalendarFixture()))->forYear(1405);
+        } finally {
+            CarbonImmutable::resetToStringFormat();
+        }
+
+        $this->assertSame('1405-01-01', $dataset['holidays'][0]['date']);
+        $this->assertSame('2026-03-21', $dataset['holidays'][0]['gregorian_date']);
     }
 
     public function test_dataset_1405_has_source_metadata(): void
@@ -110,18 +138,25 @@ final class IranOfficialCalendarTest extends TestCase
     }
 
     #[DataProvider('invalidDateCases')]
-    public function test_dataset_rejects_invalid_dates_and_correspondence(string $jalali, string $gregorian): void
+    public function test_dataset_rejects_invalid_dates_and_correspondence(string $jalali, string $gregorian, string $message): void
     {
         $dataset = $this->validDataset();
         $dataset['holidays'][0]['date'] = $jalali;
         $dataset['holidays'][0]['gregorian_date'] = $gregorian;
         $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessage($message);
         (new IranOfficialCalendar)->validateDataset($dataset);
     }
 
     public static function invalidDateCases(): array
     {
-        return [['1405-01-01', '2026-02-30'], ['1405-01-01', '2026-03-22'], ['1405-12-30', '2027-03-21'], ['1405-07-31', '2026-10-23'], ['1404-01-01', '2025-03-21']];
+        return [
+            'invalid Gregorian date' => ['1405-01-01', '2026-02-30', 'Invalid date [2026-02-30]'],
+            'mismatched dates' => ['1405-01-01', '2026-03-22', 'has invalid Gregorian/Jalali date correspondence'],
+            'Esfand 30 in a common year' => ['1405-12-30', '2027-03-21', 'has invalid Gregorian/Jalali date correspondence'],
+            'day 31 in a short Jalali month' => ['1405-07-31', '2026-10-23', 'requires a Jalali date'],
+            'wrong dataset year' => ['1404-01-01', '2025-03-21', 'must belong to dataset year [1405]'],
+        ];
     }
 
     public function test_dataset_rejects_duplicate_dates_even_when_titles_differ(): void
@@ -165,7 +200,7 @@ final class IranOfficialCalendarTest extends TestCase
      */
     private function validDataset(): array
     {
-        return (new IranOfficialCalendar($this->createTemporaryIranOfficialCalendarFixture()))->forYear(1405);
+        return require $this->createTemporaryIranOfficialCalendarFixture().DIRECTORY_SEPARATOR.'1405.php';
     }
 
     /**
